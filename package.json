@@ -1,0 +1,96 @@
+{
+  "name": "@shlokkhemani/rabbithole",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Return Zero is a bilingual knowledge canvas for reading documents, exploring source code and connecting answers across a personal library.",
+  "license": "MIT",
+  "author": "Shlok Khemani",
+  "homepage": "https://github.com/hbxtzhn/return-zero#readme",
+  "bugs": "https://github.com/hbxtzhn/return-zero/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hbxtzhn/return-zero.git"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node bin/web-server.js",
+    "build:package": "node build.mjs --outdir=dist",
+    "build:publish": "node scripts/build-publish.mjs",
+    "prepare": "node build.mjs --outdir=dist",
+    "generate:icons": "node scripts/generate-ionicons.mjs",
+    "check:icons": "node scripts/generate-ionicons.mjs --check",
+    "check:css": "node scripts/check-css-integrity.mjs",
+    "check:docs": "node scripts/build-docs.mjs --check",
+    "check:design": "node scripts/check-design.mjs",
+    "check:purity": "node scripts/check-ui-purity.mjs",
+    "check:types": "node scripts/check-types.mjs",
+    "check:ui": "biome check src/ui",
+    "check:ui-architecture": "node scripts/check-ui-architecture.mjs",
+    "check:static": "node test/run.mjs checks",
+    "format:ui": "biome check --write --unsafe src/ui",
+    "test": "node test/run.mjs all",
+    "test:contracts": "node test/run.mjs contracts",
+    "test:integration": "node test/support/local-tier.mjs integration",
+    "test:e2e": "node test/support/local-tier.mjs e2e",
+    "test:quick": "node test/support/quick-test.mjs",
+    "test:performance": "node test/run.mjs performance",
+    "test:packaging": "node test/run.mjs packaging",
+    "calibrate:budgets": "node test/support/calibrate-budgets.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "learning",
+    "canvas",
+    "claude-code",
+    "codex",
+    "agent"
+  ],
+  "bin": {
+    "rabbithole": "bin/rabbithole.js",
+    "rabbithole-mcp": "bin/mcp-server.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "dependencies": {
+    "@mermaid-js/tiny": "11.16.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@mozilla/readability": "^0.6.0",
+    "dompurify": "^3.5.2",
+    "highlight.js": "^11.11.1",
+    "jsdom": "26.1.0",
+    "katex": "^0.17.0",
+    "marked": "^15.0.7",
+    "pdfjs-dist": "4.0.379",
+    "zod": "^3.24.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "^1.0.2"
+  },
+  "devDependencies": {
+    "@babel/parser": "7.29.20",
+    "@biomejs/biome": "^2.5.11",
+    "@iconify-json/ion": "1.0.2",
+    "@types/node": "^26.4.0",
+    "acorn": "8.18.0",
+    "esbuild": "0.28.1",
+    "fake-indexeddb": "^6.2.5",
+    "lightningcss": "^1.33.0",
+    "playwright": "^1.61.1",
+    "terser": "^5.51.2",
+    "typescript": "5.9.3"
+  },
+  "private": true,
+  "overrides": {
+    "canvas": "-"
+  }
+}

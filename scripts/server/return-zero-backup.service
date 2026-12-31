@@ -1,0 +1,8 @@
+[Unit]
+Description=Return Zero daily backup
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/return-zero/operations.env
+ExecStart=/usr/local/lib/return-zero/backup.sh
+UMask=0077

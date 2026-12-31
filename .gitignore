@@ -1,0 +1,35 @@
+node_modules/
+*.log
+.DS_Store
+
+# local working state — not part of the public repo
+backup-*/
+.claude/
+CLAUDE.md
+AGENTS.local.md
+IDEAS.md
+*-plan.md
+
+# Local deployment settings and credentials
+.env
+.env.*
+!.env.example
+*.local
+llm-config.json
+
+# generated build output
+/dist/
+web/dist/
+publish/
+scratchpad/
+
+# local working state (session scratch)
+prototypes/
+.agents/
+.playwright-mcp/
+pdf-reader-*.png
+
+playground/
+
+# e2e artifacts (traces, screenshots)
+test-artifacts/

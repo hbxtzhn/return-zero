@@ -1,0 +1,15 @@
+.canvas-reference { box-sizing: border-box; }
+.canvas-reference .card-head { gap: var(--space-2); touch-action: none; }
+.canvas-reference .card-head > svg { color: var(--accent); flex: none; }
+.canvas-reference .card-btn { margin-block: calc(-1 * var(--space-2)); }
+.canvas-reference .ref-state { font-size: var(--text-sm-plus); color: var(--fg-dim); white-space: nowrap; flex: none; }
+.canvas-reference .ref-state:empty { display: none; }
+.canvas-reference .card-body { overflow-wrap: anywhere; user-select: text; }
+.canvas-reference .md img { max-width: 100%; height: auto; }
+.canvas-reference .md pre { overflow: auto; }
+.canvas-reference .card-resize { touch-action: none; }
+.canvas-reference:focus-within { border-color: var(--border-focus); }
+.canvas-reference .card-body:focus-visible { outline-offset: -3px; }
+.canvas-snap { position: absolute; pointer-events: none; background: var(--accent); z-index: var(--layer-local-top); }
+body.mode-canvas .rail-row:not(.current) .rail-open[draggable=true] { cursor: grab; }
+body.mode-canvas .rail-row:not(.current) .rail-open[draggable=true]:active { cursor: grabbing; }

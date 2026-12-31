@@ -1,0 +1,86 @@
+/* Only the web host serves these files. Font matching requests the extra
+   subset only for glyphs absent from the common face. */
+@font-face { font-family: SL-book; src: local("LXGW WenKai Screen"), url("../../../web/fonts/book.woff2"); font-display: swap; }
+@font-face { font-family: SL-book-extra; src: url("../../../web/fonts/book-extra.woff2"); font-display: swap; }
+@font-face { font-family: SL-print; src: local("ZhuqueFangsong-Regular"), url("../../../web/fonts/print.woff2"); font-display: swap; }
+@font-face { font-family: SL-print-extra; src: url("../../../web/fonts/print-extra.woff2"); font-display: swap; }
+@font-face { font-family: SL-round; src: local("ChillRoundGothic_Regular"), url("../../../web/fonts/round.woff2"); font-display: swap; }
+@font-face { font-family: SL-round-extra; src: url("../../../web/fonts/round-extra.woff2"); font-display: swap; }
+@font-face { font-family: SL-hand; src: local("Yozai Medium"), url("../../../web/fonts/hand.woff2"); font-display: swap; }
+@font-face { font-family: SL-hand-extra; src: url("../../../web/fonts/hand-extra.woff2"); font-display: swap; }
+@font-face { font-family: SL-oppo; src: local("OPPO_Sans_4.0_SC"), local("OPPO Sans 4.0 SC"), local("OPPO Sans Regular"), local("OPPOSans-Regular"); }
+@font-face { font-family: SL-oppo-title; src: local("OPPO-Sans-4.0-SC-Medium"), local("OPPO Sans Medium"), local("OPPOSans-Medium"); }
+@font-face { font-family: SL-mi; src: local("MiSans-Light"), local("MiSans Light"); }
+@font-face { font-family: SL-mi-title; src: local("MiSans-Medium"), local("MiSans Medium"); }
+
+:root[data-reading-face] {
+  --reading-measure: 672px;
+  --reading-gap: 7px;
+  --reader-line: var(--leading-doc);
+  --reader-gap: var(--reading-gap);
+  --reading-spacing: 0px;
+  --reading-family: SL-import-oppo, SL-oppo, "OPPO Sans 4.0 SC", -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --reading-title: SL-import-oppo, SL-oppo-title, "OPPO Sans 4.0 SC", SL-oppo, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  --font-doc: var(--reading-family);
+}
+:root[data-reading-face="mi"] {
+  --reading-family: SL-import-mi, SL-mi, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei Light", "Microsoft YaHei", sans-serif;
+  --reading-title: SL-import-mi, SL-mi-title, SL-mi, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+:root[data-reading-face="book"] { --reading-family: Georgia, SL-book, SL-book-extra, KaiTi, serif; }
+:root[data-reading-face="print"] { --reading-family: Georgia, SL-print, SL-print-extra, FangSong, serif; }
+:root[data-reading-face="round"] { --reading-family: SL-round, SL-round-extra, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+:root[data-reading-face="hand"] { --reading-family: SL-hand, SL-hand-extra, KaiTi, serif; }
+:root[data-reading-face]:not([data-reading-face="oppo"], [data-reading-face="mi"]) { --reading-title: var(--reading-family); }
+[data-reading-face] .md { line-height: var(--leading-doc); letter-spacing: var(--reading-spacing); }
+[data-reading-face] .md :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--reading-title);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--reading-spacing);
+  margin-block: 1em .45em;
+}
+[data-reading-face] .md :is(h1, h2, h3, h4, h5, h6):first-child { margin-top: 0; }
+[data-reading-face] .md :is(pre, code, .katex, .code-copy) { letter-spacing: normal; }
+[data-reading-face] .md :is(pre, table, .katex-display) {
+  max-inline-size: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-focus) transparent;
+  overflow-wrap: normal;
+}
+[data-reading-face] .md pre { tab-size: 4; white-space: pre; }
+[data-reading-face] .md :not(pre) > code { overflow-wrap: anywhere; }
+[data-reading-face] .md :is(td, th) { min-inline-size: 5em; word-break: normal; overflow-wrap: anywhere; }
+[data-reading-face] .md th { text-wrap: balance; }
+[data-reading-face] .md .katex-display { padding-block: 0.25em; }
+[data-reading-face] .md .katex-display > .katex { min-inline-size: max-content; }
+[data-reading-face] .md p:not(:last-child) { margin-bottom: var(--reading-gap); }
+[data-reading-face] .md > p:last-child { margin-bottom: 0; }
+/* Keep every pane in the trail stable when focus moves between articles. */
+[data-reading-face="oppo"] :is(.reader-pane .doc-content.md:not(.structured-note), body:not(.mode-canvas) .reading-sample) > h2 {
+  font-weight: var(--weight-semibold);
+}
+[data-reading-face="oppo"] .reader-pane .doc-content.md:not(.structured-note) > h2:not(:first-child) { margin-top: 1.64em; }
+[data-reading-face="oppo"] :is(.reader-pane .doc-content.md:not(.structured-note), body:not(.mode-canvas) .reading-sample) > p {
+  line-height: var(--reader-line);
+}
+[data-reading-face="oppo"] :is(.reader-pane .doc-content.md:not(.structured-note), body:not(.mode-canvas) .reading-sample) > p:not(:last-child) { margin-bottom: var(--reader-gap); }
+[data-reading-notes="hand"] :is(.structured-note, .note-editor, .note-pop-view) {
+  --font-doc: SL-hand, SL-hand-extra, KaiTi, serif;
+  --reading-title: SL-hand, SL-hand-extra, KaiTi, serif;
+}
+
+.reading-settings { color: var(--fg); font-size: var(--text-body); }
+.reading-row, .reading-presets { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.reading-presets { padding: var(--space-2); background: var(--bg); border: var(--border-default); border-radius: var(--radius-control-lg); }
+.reading-presets .settings-segment { flex: 1; min-width: 0; padding: 0; }
+.reading-presets [aria-pressed="true"] { color: var(--fg-bold); background: var(--card-bg); box-shadow: 0 1px 3px var(--shadow-alpha-16); }
+.reading-sample { border: var(--border-default); background: var(--card-bg); padding: var(--space-5) var(--space-6); border-radius: var(--radius-control-lg); overflow-wrap: anywhere; }
+.reading-row select { max-width: 70%; border: var(--border-default); background: var(--card-bg); color: var(--fg); border-radius: var(--radius-control); font: inherit; padding: var(--space-3); }
+.reading-status summary { cursor: pointer; }
+.reading-status { font-size: var(--text-ui); line-height: var(--leading-body); color: var(--fg-dim); }
+.reading-status small:not([hidden]) { display: block; font-size: inherit; }
+.reading-status :is(a, button) { color: var(--accent); padding: 0; border: 0; background: none; font: inherit; cursor: pointer; text-decoration: none; }
+.reading-status :is(a, button):hover { text-decoration: underline; }
+.reading-slider { display: grid; grid-template-columns: 3em minmax(0, 1fr) 4em; gap: var(--space-4); align-items: center; }
+.reading-slider input { width: 100%; margin: 0; min-width: 0; accent-color: var(--accent); }
+.reading-slider output { text-align: right; color: var(--fg-dim); font-variant-numeric: tabular-nums; }

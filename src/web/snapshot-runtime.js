@@ -1,0 +1,37 @@
+import { versionedAssetUrl } from "../ui/versioned-asset-url.js";
+
+const sourcePromises = new Map();
+
+function getSource(name, label) {
+  if (!sourcePromises.has(name)) {
+    const request = fetch(versionedAssetUrl(name)).then(async (response) => {
+      if (!response.ok) throw new Error(`Unable to load ${label} for the offline snapshot`);
+      return response.text();
+    }).catch((error) => {
+      sourcePromises.delete(name);
+      throw error;
+    });
+    sourcePromises.set(name, request);
+  }
+  return sourcePromises.get(name);
+}
+
+export function getFrozenClientSource() {
+  return getSource("frozen-client.js", "the frozen client");
+}
+
+export function getDompurifySource() {
+  return getSource("dompurify.js", "DOMPurify");
+}
+
+export function getFrozenStylesheet() {
+  return getSource("frozen-styles.css", "the frozen stylesheet");
+}
+
+export function getFrozenPdfWorkerSource() {
+  return getSource("pdf.worker.mjs", "the PDF worker");
+}
+
+export function getFrozenPdfJsSource() {
+  return getSource("pdf.mjs", "PDF.js");
+}

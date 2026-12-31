@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/web/dist/styles.css">
+<main id="settings-sheet"><div id="admin"></div><div id="model"></div><button id="other">Other</button></main>
+<script type="module">
+import { serverSettingsSection, serverModelSettingsSection } from '/src/web/server-ui.js';
+import { initInterface, localizeSubtree as localize } from '/src/web/settings/interface.js';
+localStorage.setItem('rh-web-settings', JSON.stringify({output_language: location.search === '?zh' ? 'zh' : 'en'}));
+initInterface(() => {});
+const requests = [], listeners = new Set(), sources = new Set();
+const marker = crypto.randomUUID();
+const admin = document.querySelector('#admin');
+const model = document.querySelector('#model');
+const session = {
+  unlocked: false, llmReady: false, status: {model: 'fixture', usage: {used: 1, limit: 200}},
+  authHeaders: () => ({}),
+  subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+  async refresh() { listeners.forEach(fn => fn()); if (demo.holdRefresh) await new Promise(resolve => demo.releaseRefresh = resolve); },
+};
+// Ignore abort deliberately so a late response can exercise the identity guards.
+window.fetch = (url, init) => new Promise(resolve => {
+  const body = JSON.parse(init.body || '{}');
+  const request = { method: init.method, signal: init.signal, matches: body.api_key === marker && body.model === 'draft',
+    testPath: url === '/api/admin/llm-config/test', verify: body.verify };
+  requests.push(request);
+  resolve({ get ok() { return !request.failed; }, json: () => new Promise(done => request.reply = done) });
+});
+let source = 'byok';
+const actions = {
+  getModelSource: () => source,
+  setModelSource(next) {
+    demo.switches++;
+    return new Promise(resolve => demo.finish = ok => {
+      delete demo.finish;
+      if (ok) source = next;
+      resolve({ok, source, message: ok ? '' : 'Switch refused'});
+    });
+  },
+  clearCredentials() { model.querySelector('input').value = ''; return Promise.resolve({ok: true, source}); },
+  clearLocalAnswers() { return Promise.resolve({ok: true, source}); },
+};
+const demo = window.demo = {
+  requests, session, sources, switches: 0, byokMounts: 0,
+  lock(unlocked) { session.unlocked = unlocked; session.refresh(); },
+  external(value) { source = value; sources.forEach(fn => fn()); },
+  fill() { admin.querySelector('#admin-llm-api-key').value = marker; },
+  retained() { return admin.querySelector('#admin-llm-api-key').value === marker; },
+  clean() { return ![document.documentElement.outerHTML, JSON.stringify(localStorage), JSON.stringify(sessionStorage)].some(s => s.includes(marker)); },
+  respond(name, index = requests.length - 1) {
+    requests[index].failed = name === 'bad';
+    requests[index].reply(name === 'bad' ? {error: {code: 'unknown', message: 'private.invalid/' + marker}} :
+      name === 'test' ? {ok:true} : {source: name === 'env' ? 'env' : 'web', base_url:`https://${name}.invalid/v1`, model:name,
+        transcribe_model:`${name}-pdf`, has_api_key:name !== 'env',
+        api_key_masked:name === 'initial' ? marker : name === 'env' ? '' : '••••1234', api_key:marker});
+  },
+  remember() { this.nodes = [...admin.querySelectorAll('#admin-llm-form,input')]; },
+  same() { return this.nodes.length === 6 && this.nodes.every(node => node.isConnected && admin.querySelector('#'+node.id) === node); },
+};
+const section = serverSettingsSection({session, localize});
+demo.mount = () => { demo.dispose = section.mount(admin); };
+demo.mount();
+demo.closeModel = serverModelSettingsSection({ session, actions, localize,
+  subscribeSource(fn) { sources.add(fn); return () => sources.delete(fn); },
+  mountByokPane(host) { demo.byokMounts++; host.innerHTML = '<input id="browser-input" type="password">'; },
+}).mount(model);
+demo.original = model.querySelector('input');
+</script>
