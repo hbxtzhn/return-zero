@@ -8,7 +8,7 @@ import { webkit } from "playwright";
 import { extractSnapshotPayload } from "../../src/core/portable-import.js";
 import { serializeForInlineScript } from "../../src/core/utils.js";
 import { assertCodeCopy } from "../support/code-copy.mjs";
-import { MOCK_MODEL, corsHeaders, routeProvider, seedConfiguredOpenRouter } from "../support/provider-mock.mjs";
+import { MOCK_MODEL, corsHeaders, holdReply, routeProvider, seedConfiguredOpenRouter } from "../support/provider-mock.mjs";
 import { ROOT, bootWebApp } from "../support/web-app-harness.mjs";
 import { assertSelectionPopoverUsable, panCanvasBy, selectVisibleText } from "../support/visible-selection.mjs";
 
@@ -1700,13 +1700,13 @@ async function verifyStandaloneNotesAndEditing() {
   const page = await context.newPage();
   await page.addInitScript(() => localStorage.setItem("rh-film", "1"));
   let providerCalls = 0;
+  const standalone = holdReply([
+    "TITLE: Standalone canvas ask\n",
+    "The standalone two-intent composer reached the existing provider path.",
+  ]);
   await routeProvider(page, {
     onProviderCall: () => { providerCalls += 1; },
-    providerDelayMs: 220,
-    streams: [[
-      "TITLE: Standalone canvas ask\n",
-      "The standalone two-intent composer reached the existing provider path.",
-    ]],
+    streams: [standalone.reply],
   });
   try {
     await page.goto(baseUrl, { waitUntil: "networkidle" });
@@ -2242,6 +2242,7 @@ async function verifyStandaloneNotesAndEditing() {
       return style.left === position.left && style.top === position.top
         && stored.size.w === size.w && stored.size.h === size.h && stored.position;
     }, { id: askDraftState.id, position: askDraftState.position, size: askDraftState.size });
+    standalone.release();
     await standaloneAsk.filter({ hasText: "The standalone two-intent composer reached the existing provider path." }).waitFor();
     assert.equal(providerCalls, 1, "the standalone Ask action should call the configured provider exactly once");
     assert.deepEqual(await standaloneAsk.evaluate((card) => ({
@@ -2454,6 +2455,7 @@ async function verifyStandaloneNotesAndEditing() {
     assert.equal(await page.locator(".card-note").count(), 2, "only committed notes should survive reload");
     console.log("ok web app: connected and standalone viewport projections, editing, title renames, and persistence");
   } finally {
+    standalone.release();
     await context.close();
   }
 }
@@ -2627,11 +2629,11 @@ async function verifyNoteToAskConversion() {
   const page = await context.newPage();
   const providerBodies = [];
   let rejectProvider = false;
+  const conversion = holdReply(["TITLE: Anchored conversion\n", "The anchored note became this streamed answer."]);
   await routeProvider(page, {
-    providerDelayMs: 260,
     onProviderCall: (body) => providerBodies.push(body),
     streams: [
-      ["TITLE: Anchored conversion\n", "The anchored note became this streamed answer."],
+      conversion.reply,
       ["TITLE: Follow-up conversion\n", "The follow-up note became this streamed answer."],
       ["TITLE: Standalone conversion\n", "The standalone note borrowed the root context."],
       ["TITLE: Image conversion\n", "The converted note delivered its pasted image."],
@@ -2905,6 +2907,7 @@ async function verifyNoteToAskConversion() {
       "converting an anchored note should replace note ink with a pending mark");
     assert.equal(await anchored.card.locator(".doc-content", { hasText: "Anchored note draft" }).count(), 0,
       "the pending answer body should no longer contain the note");
+    conversion.release();
     await anchored.card.locator(".doc-content", { hasText: "The anchored note became this streamed answer." }).waitFor();
     const anchoredAfter = await page.evaluate(async (id) => (await window.__rabbitholeTest.readStoredHole()).nodes.find((node) => node.id === id), anchored.id);
     assert.deepEqual({ parent_id: anchoredAfter.parent_id, branch_type: anchoredAfter.origin.branch_type,
@@ -2972,6 +2975,7 @@ async function verifyNoteToAskConversion() {
 
     console.log("ok web app: note-to-ask availability, commit intents, all shapes, marks, attachments, and rollback");
   } finally {
+    conversion.release();
     await context.close();
   }
 }

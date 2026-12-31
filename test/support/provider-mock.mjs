@@ -21,9 +21,18 @@ export function sse(chunks) {
   return chunks.map((content) => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`).join("") + "data: [DONE]\n\n";
 }
 
+// Hold just this response until the test has inspected the pending card.
+/** @param {string[]} chunks */
+export function holdReply(chunks) {
+  let release = () => {};
+  /** @type {Promise<string[]>} */
+  const reply = new Promise(resolve => { release = () => resolve(chunks); });
+  return { reply, release };
+}
+
 /**
  * @param {any} page
- * @param {{keyStatus?: (key: string) => number, streams?: string[][], onProviderCall?: ((body: any) => void) | null, providerDelayMs?: number, keyLabel?: string}} [options]
+ * @param {{keyStatus?: (key: string) => number, streams?: (string[] | Promise<string[]>)[], onProviderCall?: ((body: any) => void) | null, providerDelayMs?: number, keyLabel?: string}} [options]
  */
 export async function routeProvider(page, { keyStatus, streams = [], onProviderCall = null, providerDelayMs = 0, keyLabel = "test key" } = {}) {
   await page.route(LOCAL_MODEL_URL, (route) => route.fulfill({
@@ -59,7 +68,7 @@ export async function routeProvider(page, { keyStatus, streams = [], onProviderC
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: corsHeaders(), body: "" });
     const body = route.request().postDataJSON();
     onProviderCall?.(body);
-    const chunks = streams.shift() || ["# Fallback\n\nFallback streamed document."];
+    const chunks = await streams.shift() || ["# Fallback\n\nFallback streamed document."];
     if (providerDelayMs) await new Promise((resolve) => setTimeout(resolve, providerDelayMs));
     await route.fulfill({ status: 200, headers: { ...corsHeaders(), "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store" }, body: sse(chunks) });
   });

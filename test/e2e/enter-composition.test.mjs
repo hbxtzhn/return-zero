@@ -4,7 +4,7 @@ import { waitForAsync } from "../support/wait-for-async.mjs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { routeProvider, seedConfiguredOpenRouter } from "../support/provider-mock.mjs";
+import { holdReply, routeProvider, seedConfiguredOpenRouter } from "../support/provider-mock.mjs";
 import { bootWebApp } from "../support/web-app-harness.mjs";
 
 const previousDir = process.env.RABBITHOLE_DIR;
@@ -35,6 +35,7 @@ async function verifyEnterCompositionAndNewlines() {
     await start.context.close();
   }
 
+  const standalone = holdReply(["TITLE: Standalone Enter\n", "Standalone composer ask completed."]);
   const documentPage = await openTestPage([
     ["TITLE: Selection Enter\n", "Selection Enter completed."],
     ["TITLE: Reader Enter\n", "Reader Enter completed."],
@@ -42,7 +43,7 @@ async function verifyEnterCompositionAndNewlines() {
     ["TITLE: Styled Card Ask\n", "Styled card ask completed."],
     ["TITLE: Card Enter\n", "Card Enter completed."],
     ["TITLE: Card Lens\n", "Card lens completed."],
-    ["TITLE: Standalone Enter\n", "Standalone composer ask completed."],
+    standalone.reply,
   ]);
   try {
     await createDocument(documentPage.page, "# Enter handling\n\nEuler identity lets us test selection and follow-up inputs.");
@@ -50,9 +51,10 @@ async function verifyEnterCompositionAndNewlines() {
     await verifySelectionCommitKeys(documentPage.page, () => documentPage.providerCalls);
     await verifyReaderComposer(documentPage.page, () => documentPage.providerCalls);
     await verifyCardComposer(documentPage.page, () => documentPage.providerCalls);
-    await verifyStandaloneComposer(documentPage.page, () => documentPage.providerCalls);
+    await verifyStandaloneComposer(documentPage.page, () => documentPage.providerCalls, standalone.release);
     assert.equal(documentPage.providerCalls, 7, "each in-document ask submit should call the provider exactly once");
   } finally {
+    standalone.release();
     await documentPage.context.close();
   }
 
@@ -209,7 +211,6 @@ async function openTestPage(streams) {
   const state = { providerCalls: 0 };
   await routeProvider(page, {
     streams,
-    providerDelayMs: 120,
     onProviderCall: () => { state.providerCalls += 1; },
   });
   await page.goto(baseUrl, { waitUntil: "networkidle" });
@@ -385,7 +386,7 @@ async function verifyCardComposer(page, calls) {
   assert.equal(calls(), 6, "an empty-box card lens tap should submit one whole-document preset ask");
 }
 
-async function verifyStandaloneComposer(page, calls) {
+async function verifyStandaloneComposer(page, calls, release) {
   let point = await findCanvasBackground(page);
   await page.mouse.dblclick(point.x, point.y);
   const selector = ".card.note-draft .note-editor";
@@ -463,7 +464,7 @@ async function verifyStandaloneComposer(page, calls) {
       id: card.dataset.id,
       edgeCount: document.querySelectorAll("#edges path").length,
       transform: getComputedStyle(document.getElementById("world")).transform,
-      position: { x: parseFloat(card.style.left), y: parseFloat(card.style.top) },
+      position: { left: card.style.left, top: card.style.top },
       size: { w: card.offsetWidth, h: card.offsetHeight },
       screen: { left: rect.left, top: rect.top, width: rect.width },
     };
@@ -490,12 +491,17 @@ async function verifyStandaloneComposer(page, calls) {
     transform: draft.transform,
     screen: draft.screen,
   }, "Cmd/Ctrl+Enter must morph the draft into a disconnected pending card without moving the viewport");
-  await waitForAsync(page, async ({ id, position, size }) => {
+  const pendingPosition = await waitForAsync(page, async ({ id, position, size }) => {
     const node = (await window.__rabbitholeTest.readStoredHole()).nodes.find((entry) => entry.id === id);
-    return node?.status === "pending" && node.parent_id === null
-      && node.position.x === position.x && node.position.y === position.y
-      && node.size.w === size.w && node.size.h === size.h;
+    if (node?.status !== "pending" || node.parent_id !== null) return false;
+    // CSS serializes fractional coordinates at lower precision than IndexedDB.
+    const style = document.createElement("div").style;
+    style.left = node.position.x + "px";
+    style.top = node.position.y + "px";
+    return style.left === position.left && style.top === position.top
+      && node.size.w === size.w && node.size.h === size.h && node.position;
   }, { id: draft.id, position: draft.position, size: draft.size });
+  release();
   await askCard.filter({ hasText: "Standalone composer ask completed." }).waitFor();
   assert.equal(calls(), 7, "Cmd/Ctrl+Enter should submit the standalone Ask once");
   assert.deepEqual(await askCard.evaluate((card) => ({
@@ -512,7 +518,7 @@ async function verifyStandaloneComposer(page, calls) {
       && node.origin?.selected_text === "" && node.origin?.branch_type === "followup"
       && node.position.x === position.x && node.position.y === position.y
       && node.size.w === size.w && node.size.h === size.h);
-  }, { id: draft.id, position: draft.position, size: draft.size });
+  }, { id: draft.id, position: pendingPosition, size: draft.size });
 }
 
 async function assertComposerAtRest(page, selector, message) {
